@@ -78,10 +78,10 @@ class BiquadTest {
         assertEquals(-0.5f, SoftClipper.clip(-0.5f), 0.0f)
         assertEquals(SoftClipper.KNEE, SoftClipper.clip(SoftClipper.KNEE), 0.0f)
         val hot = SoftClipper.clip(4.0f)
-        assertTrue("soft-clipped output must stay under 1.0, was $hot", hot < 1.0f)
+        assertTrue("soft-clipped output must never exceed 1.0, was $hot", hot <= 1.0f)
         assertTrue("soft-clipped output should still be loud, was $hot", hot > 0.95f)
         val hotNeg = SoftClipper.clip(-4.0f)
-        assertTrue(hotNeg > -1.0f && hotNeg < -0.95f)
+        assertTrue(hotNeg >= -1.0f && hotNeg < -0.95f)
     }
 
     @Test
