@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "com.delukz.boosteq"
-    compileSdk { version = release(35) }
+    compileSdk { version = release(36) }
 
     defaultConfig {
         applicationId = "com.delukz.boosteq"
