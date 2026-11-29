@@ -1,0 +1,64 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Change wrapper permissions
+        run: chmod +x gradlew
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run unit tests (DSP + layout IDs)
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk boosteq.apk
+          gh release create "${{ github.ref_name }}" \
+            boosteq.apk \
+            --title "Boost EQ ${{ github.ref_name }}" \
+            --notes "Boost EQ — a 15-band equalizer with a loudness boost for Android 15. Play music inside the app (open files or a whole folder) and all 15 bands genuinely work through a custom biquad DSP chain, with a 0 to +15 dB preamp boost and a soft limiter so boost doesn't just distort; a warning shows when the limiter is working hard. Presets: Flat, Bass Boost, Treble Boost, Vocal, Rock, Pop, Dance, Jazz, Classical, plus save your own. System-wide mode applies EQ + boost to other apps through your phone's built-in EQ (as many bands as the phone exposes) and loudness enhancer — some apps use their own audio session and can't be reached without root, that's an Android limit. Download boosteq.apk and install it (allow installs from your browser/files app if asked)."
