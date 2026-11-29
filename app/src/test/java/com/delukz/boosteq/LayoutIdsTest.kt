@@ -1,7 +1,6 @@
 package com.delukz.boosteq
 
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 
@@ -39,6 +38,6 @@ class LayoutIdsTest {
             File("app/src/main/res/layout/activity_main.xml")
         )
         return candidates.firstOrNull { it.exists() }
-            ?: fail("activity_main.xml not found from ${File(".").absolutePath}")
+            ?: throw AssertionError("activity_main.xml not found from ${File(".").absolutePath}")
     }
 }
